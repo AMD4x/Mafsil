@@ -8,7 +8,7 @@ For larger changes, open an issue describing the problem and proposed behavior b
 
 ## Development requirements
 
-Use Go 1.27.3 or later and Python 3.12+ for verification and packaging scripts. Windows terminal tests require PowerShell 7 and ConPTY-capable Windows. Linux terminal tests require Bash and `/dev/ptmx`.
+Use the exact Go version pinned in `go.mod` and Python 3.12+ for verification and packaging scripts. Windows terminal tests require PowerShell 7 and ConPTY-capable Windows. Linux terminal tests require Bash and `/dev/ptmx`.
 
 Keep generated build outputs and test fixtures outside the source tree. Project tests use disposable paths and must not depend on production credentials or persistent system changes.
 
@@ -45,6 +45,8 @@ Installer tests use disposable destinations and offline fixtures. The network bo
 ## Dependencies and behavior changes
 
 When changing dependencies, update pinned versions deliberately, run `go mod tidy`, regenerate notices with `python scripts/licenses.py`, and rerun security checks.
+
+The weekly dependency maintenance workflow prepares Go, module and notice updates before opening a single PR. Dependabot maintains only GitHub Actions. An independent daily audit checks the committed versions against the current vulnerability database on all three native platforms. See [dependency maintenance](docs/dependencies.md) for operation and recovery.
 
 Changes to file or process behavior should include regression coverage for failure paths as well as success. Preserve byte-level file semantics, process ownership, bounded resources and accurate errors. Platform differences should be documented explicitly.
 

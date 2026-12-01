@@ -1,0 +1,95 @@
+name: Dependency maintenance
+
+on:
+  schedule:
+    - cron: '41 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-maintenance
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      changed: ${{ steps.changes.outputs.changed }}
+    env:
+      GOTOOLCHAIN: local
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Select an exact stable Go release
+        id: go
+        run: |
+          version="$(python scripts/update_dependencies.py --select-go)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache: false
+      - name: Update Go, modules and complete notices
+        env:
+          GO_VERSION: ${{ steps.go.outputs.version }}
+        run: python scripts/update_dependencies.py --go-version "$GO_VERSION"
+      - name: Validate before creating a PR
+        run: python scripts/verify.py --race --security
+      - name: Detect changes
+        id: changes
+        run: |
+          git diff --exit-code -- . ':!go.mod' ':!go.sum' ':!THIRD_PARTY_NOTICES.md'
+          if ! git diff --quiet -- go.mod go.sum THIRD_PARTY_NOTICES.md; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.changes.outputs.changed == 'true'
+        with:
+          name: dependency-update
+          path: |
+            go.mod
+            go.sum
+            THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dependency-update
+          path: ${{ runner.temp }}/dependency-update
+      # This job never executes updated dependencies or scripts from artifacts.
+      - name: Publish the single maintenance PR and trigger full CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.prepare.outputs.base }}
+          UPDATE_DIR: ${{ runner.temp }}/dependency-update
+        run: python scripts/publish_dependencies.py

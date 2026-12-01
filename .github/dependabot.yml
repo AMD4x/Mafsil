@@ -1,10 +1,18 @@
 version: 2
 updates:
+  # Route all Go PR generation (including security PRs) through maintenance so
+  # notices exist before review. Vulnerability alerts and audits stay enabled.
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: '*'
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns: ['*']
