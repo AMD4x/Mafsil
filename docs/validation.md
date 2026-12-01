@@ -22,7 +22,7 @@ Mafsil **v0.1.1** is the latest stable maintenance release, prepared on 2026-11-
 | Installer | Offline transaction fixtures plus public HTTPS install, update and uninstall checks | Crash recovery can still require manual repair |
 | Distribution | Build metadata, binary headers, manifest/checksum validation and public asset verification | Binaries are not independently code-signed |
 | Input resilience | Malformed frames, cancellation/backpressure fixtures and bounded fuzzing | Fuzzing is not exhaustive |
-| Static/security | `go vet`, Staticcheck and `govulncheck` | Vulnerability results reflect the database available when CI runs |
+| Static/security | `go vet`, pinned Staticcheck and `govulncheck`; independent daily native vulnerability audits and fresh audits before publication | Vulnerability results reflect the database available when each audit runs |
 | Tunnel | Local stdio side of the integration | Live hosted-account/tunnel connectivity is not part of the automated suite |
 
 Tests use temporary directories and isolated fixtures. Installer validation does not register background services or persistent startup integration. The [CI workflow](../.github/workflows/ci.yml) repeats the relevant checks for new commits, and the [release workflow](../.github/workflows/release.yml) verifies the selected CI artifacts again before and after publication.

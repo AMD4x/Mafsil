@@ -55,7 +55,7 @@ The optional tunnel is external to keep provider authentication, credential stor
 ## Primary technical sources
 
 - [MCP transport bindings and version compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
-- [Official Go MCP SDK v1.8.0](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.8.0)
+- [Official Go MCP SDK releases](https://github.com/modelcontextprotocol/go-sdk/releases) (the exact version is pinned in `go.mod`)
 - [Go traversal-resistant file APIs](https://go.dev/blog/osroot)
 - [Windows Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
 - [Windows pseudoconsole lifecycle](https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session)

@@ -26,11 +26,11 @@ def main():
     run(sys.executable, "scripts/check_source.py")
     run(sys.executable, "tests/assembly_test.py", "-v")
     run(sys.executable, "tests/bootstrap_test.py", "-v")
+    run(sys.executable, "tests/maintenance_test.py", "-v")
     if args.race:
         run("go", "test", "-race", "-shuffle=on", "-timeout=180s", "./...")
     if args.security:
-        run("go", "run", "honnef.co/go/tools/cmd/staticcheck@v0.8.2", "./...")
-        run("go", "run", "golang.org/x/vuln/cmd/govulncheck@v1.8.0", "./...")
+        run(sys.executable, "scripts/security.py")
 
 if __name__ == "__main__":
     main()

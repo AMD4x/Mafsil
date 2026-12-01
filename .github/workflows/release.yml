@@ -78,8 +78,39 @@ jobs:
           assert run['status'] == 'completed' and run['conclusion'] == 'success', 'CI run has not succeeded'
           PY
 
-  publish:
+  security:
+    name: Fresh release audit on ${{ matrix.runner }}
     needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python scripts/security.py --vuln-only
+      - run: git diff --exit-code
+
+  publish:
+    needs: [verify, security]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release

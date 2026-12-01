@@ -34,7 +34,7 @@ Run the manual **Release** workflow from `main` with:
 - `ci_run_id`: the successful `CI` workflow run for that commit.
 - `manifest_sha256`: the SHA-256 digest of the assembled `SHA256SUMS`.
 
-The workflow reads the release version from `VERSION`, verifies that the selected CI run succeeded on `main` for the supplied commit, downloads its artifacts, reassembles them, checks the manifest digest and creates the matching GitHub release using `docs/releases/v<version>.md`.
+The workflow reads the release version from `VERSION`, verifies that the selected CI run succeeded on `main` for the supplied commit, and performs a fresh vulnerability audit of that exact source with the pinned Go toolchain on Windows amd64, Linux amd64 and Linux arm64. Only after all audits pass does it download the CI artifacts, reassemble them, check the manifest digest and create the matching GitHub release using `docs/releases/v<version>.md`. It does not rebuild or upgrade dependencies during publication.
 
 The `release` environment can use normal GitHub environment protection if desired. Ordinary pushes, pull requests and tag pushes do not publish releases.
 

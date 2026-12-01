@@ -2,11 +2,13 @@
 """Collect complete notices for modules linked into Mafsil and the Go runtime."""
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+TARGETS = ("windows/amd64", "linux/amd64", "linux/arm64")
 
 def render_notices(sections):
     rendered = ["# Third-party notices\n\nMafsil's original code and brand assets are MIT licensed.\nThird-party code retains its own licenses. No bundled font files."]
@@ -26,14 +28,22 @@ def objects(text):
         text = text[offset:]
 
 def generate():
-    raw = subprocess.check_output(["go", "list", "-deps", "-json", "./cmd/mafsil"], cwd=ROOT, text=True, encoding="utf-8")
     modules = {}
-    for package in objects(raw):
-        module = package.get("Module", {})
-        if module and not module.get("Main"):
-            modules[module["Path"]] = module
-    goroot = pathlib.Path(subprocess.check_output(["go", "env", "GOROOT"], text=True).strip())
-    sections = [("Go standard library/runtime", "", (goroot / "LICENSE").read_text(encoding="utf-8"))]
+    # The same notice file ships on every platform; collect the union rather
+    # than allowing the host OS to decide which legal notices are included.
+    for target in TARGETS:
+        system, arch = target.split("/")
+        env = os.environ | {"GOOS": system, "GOARCH": arch, "CGO_ENABLED": "0"}
+        raw = subprocess.check_output(["go", "list", "-mod=readonly", "-deps", "-json", "./cmd/mafsil"], cwd=ROOT, env=env, text=True, encoding="utf-8")
+        for package in objects(raw):
+            module = package.get("Module", {})
+            if module and not module.get("Main"):
+                if module.get("Replace"):
+                    raise RuntimeError(f"Replaced module requires explicit license review: {module['Path']}")
+                modules[module["Path"]] = module
+    goroot = pathlib.Path(subprocess.check_output(["go", "env", "GOROOT"], cwd=ROOT, text=True).strip())
+    version = subprocess.check_output(["go", "env", "GOVERSION"], cwd=ROOT, text=True).strip()
+    sections = [(f"Go standard library/runtime {version}", "", (goroot / "LICENSE").read_text(encoding="utf-8"))]
     for name, module in sorted(modules.items()):
         directory = pathlib.Path(module["Dir"])
         files = sorted(p for p in directory.iterdir() if p.is_file() and (p.name.upper().startswith(("LICENSE", "COPYING")) or p.name.upper() in ("NOTICE", "NOTICE.TXT")))

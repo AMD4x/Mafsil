@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Prepare weekly Go/module updates and cross-platform third-party notices before opening a single maintenance PR, with isolated write permissions and explicit full CI dispatch.
+- Keep Dependabot responsible for grouped GitHub Actions updates and prevent duplicate Go PR generation.
+- Audit committed dependencies daily and recheck release source commits on all three native platforms before publication, preserving existing CI and release verification.
+- Pin Go 1.27.4 to address GO-2026-6859, update the MCP Go SDK to v1.9.0 and `golang.org/x/sys` to v0.50.0, refresh transitive dependencies and regenerate legal notices.
+
 ## 0.1.1 — 2026-11-02
 
 Security, dependency and installation maintenance release.
