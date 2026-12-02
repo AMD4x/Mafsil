@@ -4,11 +4,12 @@ Mafsil is validated on native Windows amd64, Linux amd64 and Linux arm64 runners
 
 ## Current release
 
-Mafsil **v0.1.1** is the latest stable maintenance release, prepared on 2026-11-02. It incorporates the patched Go toolchain, dependency updates and the improved public installers. Native CI runs on Windows amd64, Linux amd64 and Linux arm64; the release workflow separately verifies the public download checksums and performs real installation/update/uninstallation checks.
+Mafsil **v0.1.2** is the latest stable maintenance release, prepared on 2026-12-02. It incorporates Go 1.27.4, MCP Go SDK v1.9.0, updated dependencies and complete third-party notices for all supported targets. Native CI runs on Windows amd64, Linux amd64 and Linux arm64; independent daily audits check for vulnerabilities, and the release workflow requires fresh native security audits before publication, verifies the public download checksums and performs real installation/update/uninstallation checks.
 
-- [v0.1.1 release](https://github.com/AMD4x/Mafsil/releases/tag/v0.1.1)
+- [v0.1.2 release](https://github.com/AMD4x/Mafsil/releases/tag/v0.1.2)
 - [CI workflow and history](https://github.com/AMD4x/Mafsil/actions/workflows/ci.yml)
 - [Release verification workflow](https://github.com/AMD4x/Mafsil/actions/workflows/release.yml)
+- [Daily security audit](https://github.com/AMD4x/Mafsil/actions/workflows/security.yml)
 
 ## What CI validates
 

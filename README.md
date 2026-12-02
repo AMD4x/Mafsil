@@ -16,7 +16,7 @@ Mafsil connects an MCP-compatible agent to a workspace on Windows or Linux. Read
 
 **Read only by default.** You choose the workspace and separately enable file changes and command execution. Mafsil runs as a local stdio process, needs no inbound network port, and starts no background service.
 
-> **Available for Windows x64, Linux x64 and Linux ARM64.** [Download the latest release](https://github.com/AMD4x/Mafsil/releases/latest) or use the installers below. Native CI validates all three targets; see [validation status](docs/validation.md).
+> **Mafsil v0.1.2 is available for Windows x64, Linux x64 and Linux ARM64.** [Download the latest release](https://github.com/AMD4x/Mafsil/releases/latest) or use the installers below. Native CI validates all three targets; see [validation status](docs/validation.md).
 
 ## What it does
 

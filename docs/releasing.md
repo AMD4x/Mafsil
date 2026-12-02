@@ -4,7 +4,7 @@ Mafsil releases are published from artifacts produced by native CI for a specifi
 
 ## Prepare a release
 
-1. Update `VERSION`, `CHANGELOG.md` and the matching release notes under `docs/releases/`.
+1. Update `VERSION`, the versioned installer defaults under `scripts/`, current release references in the README and installation/validation guides, `CHANGELOG.md` and the matching release notes under `docs/releases/`.
 2. Run the local verification commands documented in [CONTRIBUTING.md](../CONTRIBUTING.md).
 3. Push the release commit and wait for the `CI` workflow to pass on that exact commit.
 
