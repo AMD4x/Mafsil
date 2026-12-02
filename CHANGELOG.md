@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-02
+
+Security and dependency maintenance release.
 
 - Prepare weekly Go/module updates and cross-platform third-party notices before opening a single maintenance PR, with isolated write permissions and explicit full CI dispatch.
 - Keep Dependabot responsible for grouped GitHub Actions updates and prevent duplicate Go PR generation.

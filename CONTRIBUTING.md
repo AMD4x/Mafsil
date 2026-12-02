@@ -33,7 +33,7 @@ go test ./internal/workspace -fuzz=FuzzName -fuzztime=30s -parallel=2
 To exercise a packaged candidate locally, use an empty directory outside the source tree:
 
 ```sh
-python scripts/package.py --version v0.1.1 --output ../mafsil-candidate
+python scripts/package.py --version v0.1.2 --output ../mafsil-candidate
 python tests/distribution_test.py --bundle ../mafsil-candidate
 python tests/installer_test.py --bundle ../mafsil-candidate -v
 ```
