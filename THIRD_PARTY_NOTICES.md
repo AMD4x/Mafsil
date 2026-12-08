@@ -63,7 +63,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## github.com/modelcontextprotocol/go-sdk v1.9.0
+## github.com/modelcontextprotocol/go-sdk v1.9.1
 
 [Upstream source](https://github.com/modelcontextprotocol/go-sdk)
 
