@@ -101,9 +101,12 @@ def main():
     # Dispatch explicitly on the actual PR head, including retries after a
     # previous publication succeeded but dispatch failed.
     runs = gh_json("run", "list", "--repo", repository, "--workflow", "ci.yml", "--branch", BRANCH,
-                   "--commit", head, "--json", "status,conclusion", "--limit", "100")
-    if not any(run["status"] != "completed" or run["conclusion"] == "success" for run in runs):
+                   "--commit", head, "--event", "workflow_dispatch",
+                   "--json", "status,conclusion", "--limit", "100")
+    if not runs or (runs[0]["status"] == "completed" and runs[0]["conclusion"] != "success"):
         output("gh", "workflow", "run", "ci.yml", "--repo", repository, "--ref", BRANCH)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+        outputs.write(f"head={head}\n")
     print(f"Maintenance PR prepared for {head}; full CI requested or already running/passed.")
 
 if __name__ == "__main__":

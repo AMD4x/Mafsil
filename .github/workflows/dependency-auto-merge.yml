@@ -1,10 +1,12 @@
 name: Merge validated dependency updates
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [automation/go-dependencies]
+  workflow_call:
+    inputs:
+      head_sha:
+        description: Exact maintenance commit awaiting full CI
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       run_id:
@@ -21,14 +23,9 @@ concurrency:
 
 jobs:
   merge:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'workflow_dispatch' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 40
     permissions:
       contents: write
       pull-requests: write
@@ -38,11 +35,13 @@ jobs:
       - name: Verify exact CI run, maintenance PR and merge
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ inputs.head_sha }}
+          RECOVERY_RUN: ${{ inputs.run_id }}
         shell: python
         run: |
           import json
           import os
-          import pathlib
+          import time
           import re
           import subprocess
 
@@ -67,13 +66,33 @@ jobs:
               return bool(names) and names <= allowed and len(names) == len(files) and all(
                   f["status"] == "modified" and not f.get("previous_filename") for f in files)
 
-          event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-          run_id = str(event["workflow_run"]["id"] if os.environ["GITHUB_EVENT_NAME"] == "workflow_run"
-                       else event["inputs"]["run_id"])
-          require(re.fullmatch(r"[0-9]+", run_id), "Invalid CI run ID")
           root = f"repos/{repo}"
-          run = api(f"{root}/actions/runs/{run_id}")
           ci = api(f"{root}/actions/workflows/ci.yml")
+          head = os.environ.get("EXPECTED_HEAD", "")
+          run_id = os.environ.get("RECOVERY_RUN", "")
+          require(bool(head) != bool(run_id), "Provide exactly one maintenance head or recovery run ID")
+          if head:
+              require(re.fullmatch(r"[a-f0-9]{40}", head), "Invalid maintenance head")
+              deadline = time.monotonic() + 35 * 60
+              while True:
+                  runs = api(f"{root}/actions/workflows/{ci['id']}/runs",
+                             "--method", "GET", "-f", f"branch={branch}",
+                             "-f", f"head_sha={head}", "-f", "event=workflow_dispatch",
+                             "-f", "per_page=100")["workflow_runs"]
+                  matching = [r for r in runs if r["head_sha"] == head
+                              and r["actor"]["login"] == bot
+                              and r["head_repository"]["full_name"] == repo]
+                  if matching:
+                      latest = max(matching, key=lambda r: (r["created_at"], r["id"]))
+                      if latest["status"] == "completed":
+                          require(latest["conclusion"] == "success", "Maintenance CI did not pass")
+                          run_id = str(latest["id"])
+                          break
+                  require(time.monotonic() < deadline, "Timed out waiting for maintenance CI")
+                  time.sleep(15)
+          require(re.fullmatch(r"[0-9]+", run_id), "Invalid CI run ID")
+          run = api(f"{root}/actions/runs/{run_id}")
+          require(not head or run["head_sha"] == head, "CI head changed")
           require(run["workflow_id"] == ci["id"] and run["path"] == ".github/workflows/ci.yml"
                   and run["status"] == "completed" and run["conclusion"] == "success"
                   and run["event"] == "workflow_dispatch"

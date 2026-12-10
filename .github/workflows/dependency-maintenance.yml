@@ -83,6 +83,8 @@ jobs:
     if: needs.prepare.outputs.changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      head: ${{ steps.publish.outputs.head }}
     permissions:
       contents: write
       pull-requests: write
@@ -99,8 +101,20 @@ jobs:
           path: ${{ runner.temp }}/dependency-update
       # This job never executes updated dependencies or scripts from artifacts.
       - name: Publish the single maintenance PR and trigger full CI
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ needs.prepare.outputs.base }}
           UPDATE_DIR: ${{ runner.temp }}/dependency-update
         run: python scripts/publish_dependencies.py
+
+  merge:
+    needs: publish
+    if: needs.publish.outputs.head != ''
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: ./.github/workflows/dependency-auto-merge.yml
+    with:
+      head_sha: ${{ needs.publish.outputs.head }}
