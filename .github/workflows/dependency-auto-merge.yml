@@ -1,0 +1,132 @@
+name: Merge validated dependency updates
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [automation/go-dependencies]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful bot-dispatched CI run ID (recovery only)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      # No checkout, artifacts, cache, or execution of code from the tested branch.
+      - name: Verify exact CI run, maintenance PR and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json
+          import os
+          import pathlib
+          import re
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          branch = "automation/go-dependencies"
+          bot = "github-actions[bot]"
+          message = "chore(deps): update Go, modules and third-party notices"
+          allowed = {"go.mod", "go.sum", "THIRD_PARTY_NOTICES.md"}
+          expected_jobs = {"Native windows/amd64", "Native linux/amd64",
+                           "Native linux/arm64", "Bounded parser fuzzing"}
+
+          def api(path, *args):
+              return json.loads(subprocess.check_output(
+                  ["gh", "api", path, *args], text=True, encoding="utf-8"))
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit(reason)
+
+          def files_ok(files):
+              names = {f["filename"] for f in files}
+              return bool(names) and names <= allowed and len(names) == len(files) and all(
+                  f["status"] == "modified" and not f.get("previous_filename") for f in files)
+
+          event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          run_id = str(event["workflow_run"]["id"] if os.environ["GITHUB_EVENT_NAME"] == "workflow_run"
+                       else event["inputs"]["run_id"])
+          require(re.fullmatch(r"[0-9]+", run_id), "Invalid CI run ID")
+          root = f"repos/{repo}"
+          run = api(f"{root}/actions/runs/{run_id}")
+          ci = api(f"{root}/actions/workflows/ci.yml")
+          require(run["workflow_id"] == ci["id"] and run["path"] == ".github/workflows/ci.yml"
+                  and run["status"] == "completed" and run["conclusion"] == "success"
+                  and run["event"] == "workflow_dispatch"
+                  and run["head_branch"] == branch
+                  and run["head_repository"]["full_name"] == repo
+                  and run["repository"]["full_name"] == repo
+                  and run["actor"]["login"] == bot,
+                  "CI run is not a successful maintenance run")
+          sha = run["head_sha"]
+          require(re.fullmatch(r"[a-f0-9]{40}", sha), "Invalid head SHA")
+          jobs = api(f"{root}/actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100")
+          require(jobs["total_count"] == len(expected_jobs)
+                  and {j["name"] for j in jobs["jobs"]} == expected_jobs
+                  and all(j["status"] == "completed" and j["conclusion"] == "success"
+                          for j in jobs["jobs"]), "Full native CI and fuzzing did not pass")
+
+          pulls = api(f"{root}/pulls", "--method", "GET", "-f", "state=open",
+                      "-f", f"head={repo.split('/')[0]}:{branch}", "-f", "base=main",
+                      "-f", "per_page=100")
+          if not pulls:
+              print("No open maintenance PR; nothing to merge.")
+              raise SystemExit(0)
+          require(len(pulls) == 1, "Expected one maintenance PR")
+          number = pulls[0]["number"]
+          pr = api(f"{root}/pulls/{number}")
+          if pr["head"]["sha"] != sha:
+              print("Maintenance PR has a newer head; wait for its own CI.")
+              raise SystemExit(0)
+          require(pr["state"] == "open" and not pr["draft"]
+                  and pr["user"]["login"] == bot and pr["title"] == message
+                  and pr["head"]["repo"]["full_name"] == repo and pr["head"]["ref"] == branch
+                  and pr["base"]["repo"]["full_name"] == repo and pr["base"]["ref"] == "main"
+                  and pr["commits"] == 1, "Unexpected maintenance PR identity or history")
+          changed = api(f"{root}/pulls/{number}/files?per_page=100")
+          require(len(changed) == pr["changed_files"] and files_ok(changed),
+                  "PR changes files outside the dependency allowlist")
+          commit = api(f"{root}/commits/{sha}")
+          require(commit["author"]["login"] == bot and commit["commit"]["message"] == message
+                  and files_ok(commit["files"])
+                  and {f["filename"] for f in commit["files"]} == {f["filename"] for f in changed},
+                  "Unexpected maintenance commit")
+          main = api(f"{root}/git/ref/heads/main")["object"]["sha"]
+          require(pr["base"]["sha"] == main and [p["sha"] for p in commit["parents"]] == [main],
+                  "main changed after validation; rerun Dependency maintenance")
+          require(pr["mergeable"] is True, "PR is not mergeable; review or retry required")
+          # The API checks the tested head atomically and honors repository merge rules.
+          require(api(f"{root}/git/ref/heads/main")["object"]["sha"] == main,
+                  "main changed before merge")
+          result = api(f"{root}/pulls/{number}/merge", "--method", "PUT",
+                       "-f", f"sha={sha}", "-f", "merge_method=squash")
+          require(result["merged"] is True, "GitHub refused the merge")
+          print(f"Merged maintenance PR #{number}: {result['sha']}")
+          # GITHUB_TOKEN merges may not trigger normal push workflows.
+          for workflow in ("ci.yml", "security.yml"):
+              subprocess.run(["gh", "workflow", "run", workflow, "--repo", repo,
+                              "--ref", "main"], check=True)

@@ -92,9 +92,9 @@ def main():
         body.write_text("Update the pinned Go toolchain and modules together with regenerated "
                         "THIRD_PARTY_NOTICES.md for all supported targets.\n\n"
                         "Preparation passed verification, race tests, Staticcheck and govulncheck. "
-                        "The full native CI matrix and bounded fuzzing must pass before review and merge.\n\n"
+                        "The full native CI matrix and bounded fuzzing must pass before automatic merge.\n\n"
                         "Managed by `.github/workflows/dependency-maintenance.yml`; "
-                        "this branch is reserved for the maintenance bot. No automatic merge.\n", encoding="utf-8")
+                        "this branch is reserved for the maintenance bot. Automatic merge is restricted to validated dependency-only changes.\n", encoding="utf-8")
         output("gh", "pr", "create", "--repo", repository, "--base", "main", "--head", BRANCH,
                "--title", MESSAGE, "--body-file", str(body))
     # GITHUB_TOKEN pushes/PRs do not trigger push/pull_request workflows.
