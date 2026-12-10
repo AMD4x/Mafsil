@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '41 7 * * 1'
   workflow_dispatch:
+  workflow_run:
+    workflows: [Daily security audit]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,7 +18,14 @@ concurrency:
 
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main'
+    # A failed audit is a recovery signal; never consume its code or artifacts.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'failure' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'schedule' ||
+         github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
