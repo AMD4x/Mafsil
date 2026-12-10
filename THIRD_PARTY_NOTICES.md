@@ -3,7 +3,7 @@
 Mafsil's original code and brand assets are MIT licensed.
 Third-party code retains its own licenses. No bundled font files.
 
-## Go standard library/runtime go1.27.4
+## Go standard library/runtime go1.27.5
 
 ```text
 Copyright 2009 The Go Authors.
@@ -35,7 +35,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## github.com/google/jsonschema-go v0.4.3
+## github.com/google/jsonschema-go v0.4.4
 
 [Upstream source](https://github.com/google/jsonschema-go)
 
@@ -437,7 +437,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## golang.org/x/sys v0.50.0
+## golang.org/x/sys v0.51.0
 
 [Upstream source](https://golang.org/x/sys)
 
