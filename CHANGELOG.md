@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — 2026-12-14
+
+Security and dependency maintenance release.
+
+- Pin Go 1.27.5 for the three native release builds.
+- Update the MCP Go SDK to v1.9.1, `golang.org/x/sys` to v0.51.0 and the transitive JSON Schema dependency to v0.4.4; refresh third-party notices.
+- Trigger dependency maintenance after a failed scheduled security audit and directly call the validated auto-merge workflow after a maintenance pull request is published. Release publication remains manual.
+
 ## 0.1.2 — 2026-12-02
 
 Security and dependency maintenance release.

@@ -92,6 +92,7 @@ class PublicationTests(unittest.TestCase):
         self.fixture = tempfile.TemporaryDirectory(prefix="mafsil-maintenance-")
         self.addCleanup(self.fixture.cleanup)
         self.root = pathlib.Path(self.fixture.name)
+        self.github_output = self.root / "github-output"
         self.artifact = self.root / "artifact"
         self.artifact.mkdir()
         for name in publish.FILES:
@@ -110,6 +111,7 @@ class PublicationTests(unittest.TestCase):
         mock.patch.object(publish, "ROOT", self.root).start()
         mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/repo", "BASE_SHA": self.base,
                                    "UPDATE_DIR": str(self.artifact), "RUNNER_TEMP": str(self.root),
+                                   "GITHUB_OUTPUT": str(self.github_output),
                                    "GH_TOKEN": "test-token"}).start()
         mock.patch.object(publish, "output", side_effect=self.output).start()
         mock.patch.object(publish, "gh_json", side_effect=self.gh_json).start()
@@ -153,6 +155,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_first_publication_pushes_one_branch_and_dispatches_ci(self):
         publish.main()
+        self.assertEqual(self.github_output.read_text(encoding="utf-8"), f"head={self.head}\n")
         self.assertTrue(any(cmd[:3] == ("gh", "pr", "create") for cmd in self.commands))
         self.assertTrue(any(cmd[:4] == ("gh", "workflow", "run", "ci.yml") for cmd in self.commands))
 
@@ -160,6 +163,7 @@ class PublicationTests(unittest.TestCase):
         self.existing()
         self.remote_tree = "new-tree"
         publish.main()
+        self.assertEqual(self.github_output.read_text(encoding="utf-8"), f"head={self.previous}\n")
         self.assertFalse(any(cmd[:2] == ("git", "push") or cmd[:3] == ("gh", "pr", "create") for cmd in self.commands))
         self.assertTrue(any(cmd[:4] == ("gh", "workflow", "run", "ci.yml") for cmd in self.commands))
         self.assertIn(self.previous, next(args for args in self.api if args[0] == "run"))
